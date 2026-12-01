@@ -81,12 +81,20 @@ function main(args) {
 
   // The porcelain format starts each line with "<hash> <original line> <final line>".
   const linesOfCommit = new Map();
+  const boundaryCommits = new Set();
+  let currentHash = null;
   for (const line of blame.split('\n')) {
     const match = /^([0-9a-f]{40}) \d+ (\d+)/.exec(line);
-    if (!match) continue;
-    if (!linesOfCommit.has(match[1])) linesOfCommit.set(match[1], []);
-    linesOfCommit.get(match[1]).push(Number(match[2]));
+    if (match) {
+      currentHash = match[1];
+      if (!linesOfCommit.has(currentHash)) linesOfCommit.set(currentHash, []);
+      linesOfCommit.get(currentHash).push(Number(match[2]));
+    } else if (line === 'boundary' && currentHash) {
+      boundaryCommits.add(currentHash);
+    }
   }
+
+  const shallow = git(['rev-parse', '--is-shallow-repository']).trim() === 'true';
 
   // Git shortens an <end> past the last line without an error. A wrong range is wrong input.
   const lastLine = Math.max(...[...linesOfCommit.values()].flat());
@@ -98,6 +106,14 @@ function main(args) {
     numbers.sort((a, b) => a - b);
     if (hash === NOT_COMMITTED) {
       out.push('=== not committed', `lines: ${ranges(numbers)}`, '');
+      continue;
+    }
+    if (shallow && boundaryCommits.has(hash)) {
+      notRead = true;
+      out.push(
+        `--- lines: not read (shallow clone; Git marked ${hash} as a blame boundary, so the commit of the lines is unknown)`,
+        '',
+      );
       continue;
     }
     out.push(`=== commit ${hash}`, `lines: ${ranges(numbers)}`);
