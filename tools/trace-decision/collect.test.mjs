@@ -93,6 +93,25 @@ test('lines that are not committed are listed as not committed', () => {
   }
 });
 
+test('a shallow boundary is not presented as the commit of the lines', () => {
+  const shallowDir = mkdtempSync(join(tmpdir(), 'trace-decision-shallow-'));
+  try {
+    execFileSync('git', ['clone', '--depth', '1', `file://${dir}`, shallowDir], {
+      env,
+      encoding: 'utf8',
+      stdio: 'pipe',
+    });
+    const result = run(shallowDir, 'src/a.txt', '1', '1');
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stdout, /shallow clone/);
+    assert.match(result.stdout, /commit of the lines is unknown/);
+    assert.doesNotMatch(result.stdout, /^=== commit /m);
+    assert.doesNotMatch(result.stdout, /design doc diff: read/m);
+  } finally {
+    rmSync(shallowDir, { recursive: true, force: true });
+  }
+});
+
 test('wrong input fails with an error and no stdout', () => {
   for (const args of [
     ['src/no-such.txt', '1', '1'],
