@@ -91,15 +91,17 @@ Use ADRs if people must read the decisions without Git, for example on a website
 <summary>Other setup steps: CI, labels, merge settings, branch protection, security, README, license</summary>
 
 1. In `.github/workflows/ci.yml`, remove the comment marks from the `build-and-test` job. Add the setup step for your language. Add `build-and-test` to `required_status_checks` in `.github/rulesets/main.json`.
-2. Make the labels that the issue templates use:
+2. Rename GitHub's default labels that match the issue templates, then create the two labels that have no default equivalent:
 
    ```sh
-   gh label create type/bug --description "Something does not work as designed"
-   gh label create type/feature --description "A new feature or an improvement"
+   gh label edit bug --name type/bug --description "Something does not work as designed"
+   gh label edit enhancement --name type/feature --description "A new feature or an improvement"
+   gh label edit documentation --name type/documentation --description "A doc or a comment is wrong, unclear or missing"
    gh label create type/refactor --description "A code change that does not change behavior"
-   gh label create type/documentation --description "A doc or a comment is wrong, unclear or missing"
    gh label create type/ci --description "A problem with CI or a check"
    ```
+
+   Renaming preserves the labels already applied to issues and pull requests.
 
 3. Set how PRs merge. This repo setting applies to the pull requests into every branch. It turns off squash merge and rebase merge. It makes the PR title the default subject of the merge commit, with an empty default body. Run the command in the clone. `gh` fills in `{owner}` and `{repo}` from the clone:
 
