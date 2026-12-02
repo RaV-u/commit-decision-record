@@ -1,0 +1,1 @@
+Temporary file used only to verify ChatGPT GitHub integration pull-request permissions. Safe to delete after the test.
